@@ -3,7 +3,7 @@
 :root {
   --bg: #f7f6f2;
   --surface: #ffffff;
-  --paper: #fbf7ee;
+  --paper: #ffffff;
   --text: #121614;
   --muted: #5d6662;
   --line: #e3e1da;
@@ -13,7 +13,8 @@
   --ink-btn-text: #ffffff;
   --live: #d6453d;
   --shadow: 0 10px 30px rgba(18, 22, 20, .10);
-  --page-filter: none;
+  /* تفتيح الصفحة: بيشيل الاصفرار من المسح ويخلي الخلفية بيضا والخط أوضح */
+  --page-filter: brightness(1.1) saturate(.55) contrast(1.12);
   --page-blend: multiply;
   --font: "Thmanyah Sans", "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
   --radius: 16px;
