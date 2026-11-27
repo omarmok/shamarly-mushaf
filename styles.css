@@ -205,9 +205,10 @@ body.home-on .player, #reader.chrome-off ~ .player { bottom: calc(var(--safe-b) 
 .sheet-head h2 { margin: 0; font-family: var(--font-display); font-size: 28px; font-weight: 700; }
 .sheet-sub { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
 .search {
-  width: 100%; height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg);
-  color: var(--text); font: inherit; font-size: 16px; padding: 0 14px; margin: 6px 0 10px;
+  width: 100%; height: 56px; border-radius: 16px; border: 1px solid var(--line); background: var(--bg);
+  color: var(--text); font: inherit; font-size: 18px; padding: 0 18px; margin: 8px 0 12px;
 }
+.search:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .list { list-style: none; margin: 0; padding: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .row {
   width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 6px; text-align: start;
@@ -257,3 +258,59 @@ body.home-on .player, #reader.chrome-off ~ .player { bottom: calc(var(--safe-b) 
 }
 .home-foot .by { margin: 6px 0 0; font-size: 13px; }
 .home-foot .by a { font-weight: 500; text-decoration: none; border-bottom: 1px solid currentColor; }
+
+/* ---------- الختمة ---------- */
+.khatma { width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; text-align: start; display: flex; flex-direction: column; gap: 10px; }
+.k-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.k-head h2 { margin: 0; font-family: var(--font-display); font-size: 24px; font-weight: 700; }
+.k-count { font-size: 14px; color: var(--muted); }
+.k-count b { color: var(--accent); font-size: 18px; }
+.k-bar { height: 8px; border-radius: 99px; background: var(--accent-soft); overflow: hidden; }
+.k-bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .4s ease; }
+.k-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.k-foot small { color: var(--muted); font-size: 13px; }
+.k-reset { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); font-size: 14px; font-weight: 500; background: var(--bg); }
+.k-reset:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ---------- الأذكار ---------- */
+.adhkar-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.dhikr-btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 54px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); font-weight: 500; font-size: 16px; }
+.dhikr-btn svg { color: var(--accent); }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); margin: 6px 0 10px; }
+.seg button { height: 40px; border-radius: 10px; font-weight: 500; color: var(--muted); }
+.seg button[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.adhkar-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.adhkar-meta small { color: var(--muted); font-size: 13px; }
+.adhkar-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 10px; }
+.dhikr { width: 100%; text-align: start; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 10px; transition: opacity .2s, transform .1s; }
+.dhikr:active { transform: scale(.99); }
+.dhikr p { margin: 0; font-size: 18px; line-height: 2; }
+.dhikr .q { font-family: var(--font-display); font-size: 22px; font-weight: 700; }
+.dhikr .d-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
+.dhikr .cnt { min-width: 46px; height: 34px; padding: 0 10px; border-radius: 99px; background: var(--accent); color: #fff; display: inline-grid; place-items: center; font-weight: 700; font-size: 15px; }
+.dhikr .open { color: var(--accent); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.dhikr.done { opacity: .5; }
+.dhikr.done .cnt { background: var(--accent-soft); color: var(--accent); }
+.dhikr.done .cnt svg { width: 18px; height: 18px; }
+.player .auto-btn { width: auto; padding: 0 10px; gap: 2px; display: flex; flex-direction: column; font-size: 10px; opacity: .45; }
+.player .auto-btn svg { width: 18px; height: 18px; }
+.player .auto-btn[aria-pressed="true"] { opacity: 1; }
+.player.live .auto-btn { display: none; }
+
+/* أزرار الصفحة اللي قبلها واللي بعدها (المصحف من اليمين للشمال: اللي بعدها على الشمال) */
+.page-nav {
+  position: absolute; z-index: 4; top: 50%; width: 46px; height: 46px; margin-top: -23px; border-radius: 50%;
+  display: grid; place-items: center; color: var(--text);
+  background: color-mix(in srgb, var(--surface) 85%, transparent); border: 1px solid var(--line); box-shadow: var(--shadow);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  transition: opacity .25s ease;
+}
+.page-nav.prev { right: calc(var(--safe-r) + 8px); }
+.page-nav.next { left: calc(var(--safe-l) + 8px); }
+.page-nav.next svg { transform: scaleX(-1); }
+.page-nav:disabled { opacity: 0 !important; pointer-events: none; }
+#reader.chrome-off .page-nav { opacity: 0; pointer-events: none; }
+.btn.read-only { display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--accent); color: #fff; border-color: transparent; font-weight: 700; font-size: 17px; min-height: 54px; }
+.btn.read-only svg { width: 22px; height: 22px; }
+:root[data-theme="dark"] .btn.read-only { color: #0f1211; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.read-only { color: #0f1211; } }

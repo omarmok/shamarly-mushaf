@@ -64,6 +64,8 @@ const state = {
   page: Math.min(Math.max(store.get('lastPage', 0) || 0, 0), TOTAL_PAGES),
   bookmarks: store.get('bookmarks', []),
   reciter: store.get('reciter', 'minshawi'),
+  khatmas: store.get('khatmas', 0),
+  khatmaDone: store.get('khatmaDone', false),
   spread: false,
   slides: [],
 };
@@ -87,11 +89,13 @@ paintThemeIcons();
 
 /* ========= التنقّل بين الرئيسية والقارئ ========= */
 function showHome() {
+  state.peek = false;
   $('#reader').hidden = true; $('#home').hidden = false; document.body.classList.add('home-on');
   renderContinue();
   if (location.hash) history.replaceState(null, '', location.pathname);
 }
-function showReader(page) {
+function showReader(page, peek = false) {
+  state.peek = peek;
   $('#home').hidden = true; $('#reader').hidden = false; document.body.classList.remove('home-on');
   if (!state.slides.length) buildSlides();
   goTo(page || state.page || 2, false);
@@ -100,7 +104,26 @@ function showReader(page) {
 function renderContinue() {
   const b = $('#continueBtn');
   b.textContent = state.page ? `أكمل من صفحة ${ar(state.page)} · ${surahName(surahOfPage(state.page))}` : 'ابدأ القراءة';
+  renderKhatma();
 }
+
+/* ========= الختمة ========= */
+function renderKhatma() {
+  const p = state.page;
+  const pct = state.khatmaDone ? 100 : (p >= 2 ? Math.round(((p - 1) / (TOTAL_PAGES - 1)) * 100) : 0);
+  $('#kCount').textContent = ar(state.khatmas);
+  $('#kBar').style.width = `${pct}%`;
+  $('#kBar').parentElement.setAttribute('aria-valuenow', pct);
+  $('#kInfo').textContent = state.khatmaDone ? 'خلّصت الختمة، ابدأ ختمة جديدة'
+    : p >= 2 ? `صفحة ${ar(p)} من ${ar(TOTAL_PAGES)} · ${ar(pct)}٪` : 'لسه ما بدأتش';
+}
+$('#kReset').addEventListener('click', () => {
+  if (!state.khatmaDone && state.page > 2 && !confirm('تبدأ ختمة جديدة من الفاتحة؟ مكانك الحالي هيتمسح.')) return;
+  state.page = 2; state.khatmaDone = false;
+  store.set('lastPage', 2); store.set('khatmaDone', false);
+  current = -1; renderContinue();
+  toast('بدأت ختمة جديدة من الفاتحة');
+});
 $('#continueBtn').addEventListener('click', () => showReader(state.page || 2));
 $('#homeBtn').addEventListener('click', showHome);
 $('#homeIndexBtn').addEventListener('click', () => openSheet('#indexSheet'));
@@ -166,16 +189,26 @@ function observeSlides() {
 }
 function setCurrent(i) {
   if (i === current) return;
+  const prev = current;
   current = i;
   const page = state.slides[i][0];
-  state.page = page; store.set('lastPage', page);
+  // صفحة مفتوحة من الأذكار: نعرضها بس من غير ما نغيّر مكان الختمة
+  if (!state.peek) { state.page = page; store.set('lastPage', page); }
   loadAround(i);
   const sName = surahName(surahOfPage(state.slides[i][state.slides[i].length - 1]));
   $('#whereSurah').textContent = sName;
   $('#wherePage').textContent = state.slides[i].length > 1
     ? `صفحة ${ar(state.slides[i][0])} – ${ar(state.slides[i][1])}` : `صفحة ${ar(page)}`;
+  $('#prevPage').disabled = i === 0;
+  $('#nextPage').disabled = i === state.slides.length - 1;
   paintBookmark();
   if (!$('#reader').hidden) history.replaceState(null, '', `#p${page}`);
+  // وصلت آخر صفحة: الختمة خلصت وتتحسب مرة واحدة بس
+  if (state.slides[i].includes(TOTAL_PAGES) && prev === i - 1 && !state.peek && !state.khatmaDone && !$('#reader').hidden) {
+    state.khatmaDone = true; state.khatmas += 1;
+    store.set('khatmaDone', true); store.set('khatmas', state.khatmas);
+    toast(`مبارك، ختمت القرآن! عدد ختماتك ${ar(state.khatmas)}`);
+  }
 }
 function goTo(page, smooth = true) {
   page = Math.min(Math.max(page, 1), TOTAL_PAGES);
@@ -188,6 +221,8 @@ function goTo(page, smooth = true) {
 }
 function step(dir) { const i = current + dir; if (i >= 0 && i < state.slides.length) goTo(state.slides[i][0]); }
 
+$('#prevPage').addEventListener('click', () => step(-1));
+$('#nextPage').addEventListener('click', () => step(1));
 // لمسة في نص الصفحة تخفي أو تظهر الأشرطة
 $('#track').addEventListener('click', () => $('#reader').classList.toggle('chrome-off'));
 // الكيبورد: السهم الشمال يقلب للصفحة اللي بعدها (المصحف بيتقرا من اليمين للشمال)
@@ -324,8 +359,18 @@ audio.addEventListener('timeupdate', () => {
 });
 audio.addEventListener('error', () => { if (audio.src) toast('الصوت مش متاح دلوقتي، جرّب تاني'); });
 // لما السورة تخلص يكمّل اللي بعدها بنفس الشيخ
+let autoNext = store.get('autoNext', true);
+function paintAuto() {
+  $('#autoNext').setAttribute('aria-pressed', autoNext);
+  $('#autoNext').title = autoNext ? 'متواصل: بيكمّل السور اللي بعدها لحد ما توقفه' : 'بيقف بعد السورة دي';
+}
+$('#autoNext').addEventListener('click', () => {
+  autoNext = !autoNext; store.set('autoNext', autoNext); paintAuto();
+  toast(autoNext ? 'التلاوة متواصلة لحد ما توقفها' : 'التلاوة هتقف بعد السورة دي');
+});
+paintAuto();
 audio.addEventListener('ended', () => {
-  if (now.kind === 'surah' && now.surah < 113) {
+  if (now.kind === 'surah' && autoNext && now.surah < 113) {
     const n = now.surah + 1; playSurah(n, now.reciter, now.version);
     if (!$('#reader').hidden) goTo(SURAHS[n][1]);
   } else paintPlay();
@@ -349,6 +394,59 @@ function renderRadio() {
   });
 }
 $('#radioBtn').addEventListener('click', () => { renderRadio(); openSheet('#radioSheet'); });
+
+/* ========= الأذكار ========= */
+const today = () => new Date().toLocaleDateString('en-CA');
+let adhkarKind = new Date().getHours() < 15 ? 'sabah' : 'masa';
+function adhkarState() {
+  let s = store.get('adhkar', null);
+  if (!s || s.day !== today()) s = { day: today(), sabah: {}, masa: {} };
+  return s;
+}
+function renderAdhkar() {
+  const s = adhkarState();
+  const left = s[adhkarKind];
+  document.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-selected', b.dataset.kind === adhkarKind));
+  $('#adhkarTitle').textContent = adhkarKind === 'sabah' ? 'أذكار الصباح' : 'أذكار المساء';
+  const ul = $('#adhkarList'); ul.textContent = '';
+  let done = 0;
+  ADHKAR[adhkarKind].forEach((d, i) => {
+    const rem = left[i] ?? d.n;
+    if (rem === 0) done++;
+    const li = document.createElement('li');
+    const quran = !!d.page;
+    li.innerHTML = `<div class="dhikr${rem === 0 ? ' done' : ''}" role="button" tabindex="0">
+      <p class="${quran ? 'q' : ''}">${d.t}</p>
+      <div class="d-foot">
+        <span>${quran ? `<a class="open" href="#p${d.page}">افتح في المصحف · صفحة ${ar(d.page)}</a>` : (d.note || (d.n > 1 ? `${ar(d.n)} مرات` : 'مرة واحدة'))}</span>
+        <span class="cnt">${rem === 0 ? icon('i-check') : ar(rem)}</span>
+      </div></div>`;
+    const card = li.firstElementChild;
+    const tap = (e) => {
+      if (e.target.closest('.open')) { e.preventDefault(); closeSheets(); current = -1; showReader(d.page, true); return; }
+      const cur = adhkarState(); const r = cur[adhkarKind][i] ?? d.n;
+      if (r === 0) return;
+      cur[adhkarKind][i] = r - 1; store.set('adhkar', cur);
+      if (navigator.vibrate) navigator.vibrate(12);
+      const y = ul.scrollTop; renderAdhkar(); ul.scrollTop = y;
+    };
+    card.addEventListener('click', tap);
+    card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(e); } });
+    ul.appendChild(li);
+  });
+  const total = ADHKAR[adhkarKind].length;
+  $('#adhkarProgress').textContent = done === total ? 'خلّصت الأذكار، تقبّل الله' : `خلّصت ${ar(done)} من ${ar(total)}`;
+}
+function openAdhkar(kind) {
+  if (kind) adhkarKind = kind;
+  openSheet('#adhkarSheet'); $('#adhkarList').scrollTop = 0; renderAdhkar();
+}
+document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => { adhkarKind = b.dataset.kind; renderAdhkar(); $('#adhkarList').scrollTop = 0; }));
+document.querySelectorAll('[data-adhkar]').forEach((b) => b.addEventListener('click', () => openAdhkar(b.dataset.adhkar)));
+$('#adhkarBtn').addEventListener('click', () => openAdhkar());
+$('#adhkarReset').addEventListener('click', () => {
+  const s = adhkarState(); s[adhkarKind] = {}; store.set('adhkar', s); renderAdhkar(); $('#adhkarList').scrollTop = 0;
+});
 
 /* ========= البداية ========= */
 const m = location.hash.match(/^#p(\d+)$/);
