@@ -1,5 +1,5 @@
 // يحفظ ملفات الموقع والصفحات اللي اتفتحت قبل كده، عشان تفتح بسرعة ومن غير نت.
-const SHELL = 'shell-v3';
+const SHELL = 'shell-v4';
 const PAGES = 'pages-v1';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'data.js', 'adhkar.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 

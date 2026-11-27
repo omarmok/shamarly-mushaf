@@ -13,6 +13,8 @@ const RECITERS = [
     { label: 'مرتّل', server: CDN + 'muhammad-minshawi/r1/' },
     { label: 'مجوّد', server: CDN + 'muhammad-minshawi/r2/' },
     { label: 'المصحف المعلّم', server: CDN + 'muhammad-minshawi/r3/' },
+    // تسجيل نادر أذاعته إذاعة القرآن الكريم سنة ٢٠٢٦ لأول مرة، ناقص منه ٤ سور
+    { label: 'تسجيل ١٩٦٧ · جديد', server: CDN + 'muhammad-minshawi/r4/', missing: [16, 23, 24, 35] },
   ] },
   { id: 'banna', name: 'محمود علي البنا', short: 'ب', radio: RADIO + 'mahmoud_ali__albanna', versions: [
     { label: 'مرتّل', server: CDN + 'mahmoud-banna/r1/' },
@@ -40,8 +42,9 @@ const RECITERS = [
     { label: 'خلف عن حمزة', server: CDN + 'abdulrasheed-sufi/r1/' },
   ] },
 ];
-const versionLabel = (r, v) => (r.versions[v].label === 'مرتّل' || r.versions[v].label === 'مجوّد' || r.versions[v].label === 'المصحف المعلّم')
+const versionLabel = (r, v) => (['مرتّل', 'مجوّد', 'المصحف المعلّم', 'تسجيل ١٩٦٧ · جديد'].includes(r.versions[v].label))
   ? `${r.versions[v].label} · حفص عن عاصم` : r.versions[v].label;
+const hasSurah = (r, v, i) => !(r.versions[v].missing || []).includes(i + 1);
 const CAIRO_RADIO = { name: 'إذاعة القرآن الكريم من القاهرة', url: 'https://stream.radiojar.com/8s5u5tpdtwzuv' };
 
 /* ========= أدوات ========= */
@@ -315,13 +318,13 @@ function pickReciter(i) {
     const li = document.createElement('li');
     li.className = 'rec';
     li.innerHTML = `<button class="row${r.id === state.reciter ? ' current' : ''}" type="button"><span class="n">${r.short}</span><span class="t"><b>${r.name}</b><small>${versionLabel(r, v)}</small></span><span class="end">${icon('i-play')}</span></button>`
-      + (r.versions.length > 1 ? `<div class="chips">${r.versions.map((x, k) => `<button type="button" class="chip${k === v ? ' on' : ''}" data-v="${k}">${x.label}</button>`).join('')}</div>` : '');
+      + (r.versions.length > 1 ? `<div class="chips">${r.versions.map((x, k) => `<button type="button" class="chip${k === v ? ' on' : ''}" data-v="${k}"${hasSurah(r, k, i) ? '' : ' disabled title="السورة دي مش موجودة في التسجيل ده"'}>${x.label}</button>`).join('')}</div>` : '');
     const play = (k) => {
       state.reciter = r.id; store.set('reciter', r.id);
       prefs[r.id] = k; store.set('versions', prefs);
       closeSheets(); showReader(SURAHS[i][1]); playSurah(i, r, k);
     };
-    li.querySelector('.row').addEventListener('click', () => play(v));
+    li.querySelector('.row').addEventListener('click', () => play(hasSurah(r, v, i) ? v : 0));
     li.querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => play(Number(c.dataset.v))));
     ul.appendChild(li);
   });
@@ -371,7 +374,10 @@ $('#autoNext').addEventListener('click', () => {
 paintAuto();
 audio.addEventListener('ended', () => {
   if (now.kind === 'surah' && autoNext && now.surah < 113) {
-    const n = now.surah + 1; playSurah(n, now.reciter, now.version);
+    let n = now.surah + 1;
+    while (n < 114 && !hasSurah(now.reciter, now.version, n)) n++;
+    if (n > 113) { paintPlay(); return; }
+    playSurah(n, now.reciter, now.version);
     if (!$('#reader').hidden) goTo(SURAHS[n][1]);
   } else paintPlay();
 });
@@ -396,56 +402,70 @@ function renderRadio() {
 $('#radioBtn').addEventListener('click', () => { renderRadio(); openSheet('#radioSheet'); });
 
 /* ========= الأذكار ========= */
+// العدّاد بيعدّ لفوق: ١، ٢، ٣… لحد العدد المطلوب لكل ذكر، وكل يوم بيبدأ من جديد
 const today = () => new Date().toLocaleDateString('en-CA');
 let adhkarKind = new Date().getHours() < 15 ? 'sabah' : 'masa';
 function adhkarState() {
-  let s = store.get('adhkar', null);
+  let s = store.get('adhkarCount', null);
   if (!s || s.day !== today()) s = { day: today(), sabah: {}, masa: {} };
   return s;
 }
+function saveCount(i, c) { const s = adhkarState(); s[adhkarKind][i] = c; store.set('adhkarCount', s); }
+function paintDhikr(li, d, i, c) {
+  const done = c >= d.n;
+  const card = li.querySelector('.dhikr');
+  card.classList.toggle('done', done);
+  li.querySelector('.cnt').innerHTML = done ? `${icon('i-check')}<span>${ar(d.n)}</span>` : `${ar(c)}<small>/${ar(d.n)}</small>`;
+  li.querySelector('.cnt').setAttribute('aria-label', `${c} من ${d.n}`);
+  li.querySelector('.redo').hidden = c === 0;
+  const bar = li.querySelector('.d-bar i'); if (bar) bar.style.width = `${(c / d.n) * 100}%`;
+}
+function paintAdhkarProgress() {
+  const s = adhkarState(); const list = ADHKAR[adhkarKind];
+  const done = list.filter((d, i) => (s[adhkarKind][i] || 0) >= d.n).length;
+  $('#adhkarProgress').textContent = done === list.length ? 'خلّصت الأذكار، تقبّل الله' : `خلّصت ${ar(done)} من ${ar(list.length)}`;
+}
 function renderAdhkar() {
   const s = adhkarState();
-  const left = s[adhkarKind];
   document.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-selected', b.dataset.kind === adhkarKind));
   $('#adhkarTitle').textContent = adhkarKind === 'sabah' ? 'أذكار الصباح' : 'أذكار المساء';
   const ul = $('#adhkarList'); ul.textContent = '';
-  let done = 0;
   ADHKAR[adhkarKind].forEach((d, i) => {
-    const rem = left[i] ?? d.n;
-    if (rem === 0) done++;
-    const li = document.createElement('li');
     const quran = !!d.page;
-    li.innerHTML = `<div class="dhikr${rem === 0 ? ' done' : ''}" role="button" tabindex="0">
+    const li = document.createElement('li');
+    li.innerHTML = `<div class="dhikr" role="button" tabindex="0">
       <p class="${quran ? 'q' : ''}">${d.t}</p>
+      ${d.n > 1 ? '<div class="d-bar"><i></i></div>' : ''}
       <div class="d-foot">
         <span>${quran ? `<a class="open" href="#p${d.page}">افتح في المصحف · صفحة ${ar(d.page)}</a>` : (d.note || (d.n > 1 ? `${ar(d.n)} مرات` : 'مرة واحدة'))}</span>
-        <span class="cnt">${rem === 0 ? icon('i-check') : ar(rem)}</span>
+        <span class="d-actions"><button type="button" class="redo" aria-label="عدّ الذكر ده من الأول" hidden>↺</button><span class="cnt"></span></span>
       </div></div>`;
     const card = li.firstElementChild;
     const tap = (e) => {
       if (e.target.closest('.open')) { e.preventDefault(); closeSheets(); current = -1; showReader(d.page, true); return; }
-      const cur = adhkarState(); const r = cur[adhkarKind][i] ?? d.n;
-      if (r === 0) return;
-      cur[adhkarKind][i] = r - 1; store.set('adhkar', cur);
-      if (navigator.vibrate) navigator.vibrate(12);
-      const y = ul.scrollTop; renderAdhkar(); ul.scrollTop = y;
+      if (e.target.closest('.redo')) { saveCount(i, 0); paintDhikr(li, d, i, 0); paintAdhkarProgress(); return; }
+      const c = adhkarState()[adhkarKind][i] || 0;
+      if (c >= d.n) return;
+      saveCount(i, c + 1); paintDhikr(li, d, i, c + 1); paintAdhkarProgress();
+      if (navigator.vibrate) navigator.vibrate(c + 1 >= d.n ? [20, 40, 20] : 12);
     };
     card.addEventListener('click', tap);
-    card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(e); } });
+    card.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === card) { e.preventDefault(); tap(e); } });
+    paintDhikr(li, d, i, s[adhkarKind][i] || 0);
     ul.appendChild(li);
   });
-  const total = ADHKAR[adhkarKind].length;
-  $('#adhkarProgress').textContent = done === total ? 'خلّصت الأذكار، تقبّل الله' : `خلّصت ${ar(done)} من ${ar(total)}`;
+  paintAdhkarProgress();
 }
 function openAdhkar(kind) {
   if (kind) adhkarKind = kind;
-  openSheet('#adhkarSheet'); $('#adhkarList').scrollTop = 0; renderAdhkar();
+  openSheet('#adhkarSheet'); renderAdhkar(); $('#adhkarList').scrollTop = 0;
 }
 document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => { adhkarKind = b.dataset.kind; renderAdhkar(); $('#adhkarList').scrollTop = 0; }));
 document.querySelectorAll('[data-adhkar]').forEach((b) => b.addEventListener('click', () => openAdhkar(b.dataset.adhkar)));
 $('#adhkarBtn').addEventListener('click', () => openAdhkar());
 $('#adhkarReset').addEventListener('click', () => {
-  const s = adhkarState(); s[adhkarKind] = {}; store.set('adhkar', s); renderAdhkar(); $('#adhkarList').scrollTop = 0;
+  const s = adhkarState(); s[adhkarKind] = {}; store.set('adhkarCount', s); renderAdhkar(); $('#adhkarList').scrollTop = 0;
+  toast('الأذكار رجعت من الأول');
 });
 
 /* ========= البداية ========= */
