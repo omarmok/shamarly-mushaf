@@ -1,3 +1,10 @@
+/* خط ثمانية: الملفات الرسمية من font.thmanyah.com من غير أي تعديل (راجع fonts/LICENSE.pdf) */
+@font-face { font-family: "Thmanyah Sans"; src: url("fonts/thmanyahsans-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Thmanyah Sans"; src: url("fonts/thmanyahsans-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Thmanyah Sans"; src: url("fonts/thmanyahsans-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Thmanyah Serif Display"; src: url("fonts/thmanyahserifdisplay-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Thmanyah Serif Display"; src: url("fonts/thmanyahserifdisplay-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+
 
 :root {
   --bg: #f7f6f2;
@@ -15,9 +22,8 @@
   /* تفتيح الصفحة: بيشيل الاصفرار من المسح ويخلي الخلفية بيضا والخط أوضح */
   --page-filter: brightness(1.1) saturate(.55) contrast(1.12);
   --page-blend: multiply;
-  --font: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
-  /* خط العناوين: Markazi Text، أقرب خط مجاني لخط ثمانية سيريف (خط ثمانية نفسه ممنوع ينتشر في ريبو عام) */
-  --font-display: "Markazi Text", "Noto Naskh Arabic", serif;
+  --font: "Thmanyah Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Thmanyah Serif Display", "Thmanyah Sans", serif;
   --radius: 16px;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
